@@ -70,7 +70,7 @@ class Atendimento:
             self.__data = data
     @horario.setter
     def horario(self, horario : list):
-        if(len(horario) == 2 & horario[0] < 24 & horario[0] >= 0 & horario[1] < 24 & horario[1] >= 0 & horario[0] < horario[1]):
+        if(len(horario) == 2 and horario[0] < 24 and horario[0] >= 0 and horario[1] < 24 and horario[1] >= 0 and horario[0] < horario[1]):
             self.__horario = horario
         else:
             raise ValueError("Tentou-se inserir uma faixa de horario inexistente")

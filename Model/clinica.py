@@ -39,8 +39,8 @@ class Clinica:
         if(isinstance(descricao,str)):
             self.__descricao = descricao
     @horario.setter
-    def horario(self, horario1 : int, horario2 : int):
-        if(isinstance(horario1, int) and isinstance(horario2, int)):
-            if(horario1 >= 0 and horario1 < 24 and horario2 > horario1 and horario2 < 24):
-                self.__horario[0] = horario1
-                self.__horario[1] = horario2
+    def horario(self, horario : list):
+        if(isinstance(horario, list) and len(horario) == 2 and horario[0] < 24 and horario[0] >= 0 and horario[1] < 24 and horario[1] >= 0 and horario[0] < horario[1]):
+            self.__horario = horario
+        else:
+            raise ValueError("Tentou-se inserir uma faixa de horario inexistente")

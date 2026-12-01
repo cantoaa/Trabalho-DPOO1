@@ -1,87 +1,158 @@
+import FreeSimpleGUI as sg
 from Model.pagamento import Dinheiro, Pix, CartaoCredito
 
 class ViewAtendimento:
     def __init__(self, control_atendimento):
         self.control_atendimento = control_atendimento
+        self.__window = None
+        self.init_components()
+
+    def init_components(self):
+        sg.ChangeLookAndFeel('Reddit')
+        layout = [[sg.Text('Menu Atendimentos', font=("Helvetica", 15))],
+                  [sg.Button('Mostrar Atendimentos', key=1, size=(40, 1))],
+                  [sg.Button('Cadastrar Atendimento', key=2, size=(40, 1))],
+                  [sg.Button('Excluir Atendimento', key=3, size=(40, 1))],
+                  [sg.Button('Alterar Atendimento', key=4, size=(40, 1))],
+                  [sg.Button('Listar atendimentos', key=5, size=(40, 1))],
+                  [sg.Button('Mostrar procedimentos realizados', key=6, size=(40, 1))],
+                  [sg.Button('Mostrar atendimento mais caro e o mais barato', key=7, size=(40, 1))],
+                  [sg.Button('Realizar pagamento', key=8, size=(40, 1))],
+                  [sg.Button('Mostrar pagamento', key=9, size=(40, 1))],
+                  [sg.Button('Voltar ao Menu Principal', key=0, size=(40, 1))]]
+        self.__window = sg.Window('Atendimentos', element_justification='center').Layout(layout)
+
+    def open(self):
+        button, values = self.__window.Read()
+        return button, values
+
+    def close(self):
+        self.__window.Close()
+
+    def show_message(self, titulo: str, mensagem: str):
+        sg.Popup(titulo, mensagem)
+
+    def tela_opcoes(self):
+        self.init_components()
+        button, values = self.open()
+        self.close()
+        if(button == sg.WIN_CLOSED):
+            button = 0
+        return button
+
+    def tela_opcoes_alterar(self):
+        layout = [[sg.Text('Alterar Atendimento', font=("Helvetica", 15))],
+                  [sg.Button('Atribuir procedimento', key=1, size=(30, 1))],
+                  [sg.Button('Mudar profissional', key=2, size=(30, 1))],
+                  [sg.Button('Voltar ao menu de atendimentos', key=0, size=(30, 1))]]
+        self.__window = sg.Window('Alterar Atendimento', element_justification='center').Layout(layout)
+        button, values = self.open()
+        self.close()
+        if(button == sg.WIN_CLOSED):
+            button = 0
+        return button
+
+    def linhas_atendimentos(self, atendimentos):
+        return [[atendimento.index, atendimento.clinica.nome, atendimento.paciente.nome, atendimento.profissional.nome,
+                 f"{atendimento.data[0]}/{atendimento.data[1]}/{atendimento.data[2]}", f"{atendimento.horario[0]}h - {atendimento.horario[1]}h",
+                 atendimento.tipo, atendimento.valor, "Sim" if atendimento.pagamento != None else "Não"] for atendimento in atendimentos]
 
     def listar_atendimentos(self, atendimentos):
-        if(len(atendimentos) > 1):
-            for i in range(len(atendimentos)):
-                print(f"{i}. Clinica: {atendimentos[i].clinica.nome}, Paciente: {atendimentos[i].paciente.nome}, Profissional: {atendimentos[i].profissional.nome}, Data: {atendimentos[i].data}, Horário: {atendimentos[i].horario}, Tipo: {atendimentos[i].tipo}, Valor: {atendimentos[i].valor}")
-        else:
-            print(f"{0}. Clinica: {atendimentos[0].clinica.nome}, Paciente: {atendimentos[0].paciente.nome}, Profissional: {atendimentos[0].profissional.nome}, Data: {atendimentos[0].data}, Horário: {atendimentos[0].horario}, Tipo: {atendimentos[0].tipo}, Valor: {atendimentos[0].valor}")
-    def mostrar_menu(self, opcoes : str, switch : dict):
-        while True:
-            print("---------------Atendimentos-----------------")
-            print(opcoes)
-            sw = switch
-            try:
-                opcao = int(input("Escolha uma opcao: "))
-                sw[opcao]()
-            except (ValueError, KeyError):
-                print("Opcao invalida.")
+        layout = [[sg.Table(values=self.linhas_atendimentos(atendimentos), headings=['Codigo', 'Clinica', 'Paciente', 'Profissional', 'Data', 'Horário', 'Tipo', 'Valor', 'Pago'],
+                            auto_size_columns=True, justification='left', num_rows=min(15, len(atendimentos)))],
+                  [sg.Button('OK')]]
+        self.__window = sg.Window('Atendimentos').Layout(layout)
+        self.open()
+        self.close()
+
     def escolher_atendimento(self, atendimentos):
-        self.listar_atendimentos(atendimentos)
-        opcao = int(input("Escolha um atendimento(Numero): "))
-        if(opcao >= 0 and opcao < len(atendimentos)):
-            return opcao
-    def adicionar_procedimento(self):
-        print("------------Adicionar procedimento-------------")
-        self.control_atendimento.adicionar_procedimento()
+        layout = [[sg.Text('Selecione o atendimento e clique em Escolher')],
+                  [sg.Table(values=self.linhas_atendimentos(atendimentos), headings=['Codigo', 'Clinica', 'Paciente', 'Profissional', 'Data', 'Horário', 'Tipo', 'Valor', 'Pago'],
+                            auto_size_columns=True, justification='left', num_rows=min(15, len(atendimentos)),
+                            select_mode=sg.TABLE_SELECT_MODE_BROWSE, key='tb_atendimentos')],
+                  [sg.Button('Escolher'), sg.Cancel('Cancelar')]]
+        self.__window = sg.Window('Escolha o atendimento').Layout(layout)
+        button, values = self.open()
+        self.close()
+        if(button != 'Escolher' or len(values['tb_atendimentos']) == 0):
+            return None
+        return values['tb_atendimentos'][0]
+
     def cadastrar_atendimento(self):
-        print("------------Cadastrar atendimento-------------")
-        dados = {"index" : 0, "horario1" : 0, "horario2" : 0, "data" : (0,0,0), "clinica" : None, "paciente" : None, "profissional" : None, "tipo" : "", "valor" : 0}
-        control_geral = self.control_atendimento.control_geral
-        dados["index"] = int(input("Digite o codigo do atendimento: "))
-        dados["horario1"] = int(input("Digite o horario inicial do atendimento: "))
-        dados["horario2"] = int(input("Digite o horario final do atendimento: "))
-        dados["clinica"] = control_geral.control_clinica.buscar_clinica()
-        if(dados["clinica"] == None):
-            print("Clinica não encontrada.")
+        layout = [[sg.Text('Cadastrar atendimento', font=("Helvetica", 15))],
+                  [sg.Text('Codigo do atendimento:', size=(25, 1)), sg.InputText('', key='index')],
+                  [sg.Text('Horario inicial:', size=(25, 1)), sg.InputText('', key='horario1')],
+                  [sg.Text('Horario final:', size=(25, 1)), sg.InputText('', key='horario2')],
+                  [sg.Text('Nome da clinica:', size=(25, 1)), sg.InputText('', key='clinica_nome')],
+                  [sg.Text('Localização da clinica:', size=(25, 1)), sg.InputText('', key='clinica_localizacao')],
+                  [sg.Text('Data (dia, mes, ano):', size=(25, 1)), sg.InputText('', key='dia', size=(5, 1)),
+                   sg.InputText('', key='mes', size=(5, 1)), sg.InputText('', key='ano', size=(8, 1))],
+                  [sg.Text('CPF do paciente:', size=(25, 1)), sg.InputText('', key='cpf_paciente')],
+                  [sg.Text('CPF do profissional:', size=(25, 1)), sg.InputText('', key='cpf_profissional')],
+                  [sg.Text('Tipo do atendimento:', size=(25, 1)), sg.InputText('', key='tipo')],
+                  [sg.Text('Valor do atendimento:', size=(25, 1)), sg.InputText('', key='valor')],
+                  [sg.Button('Confirmar'), sg.Cancel('Cancelar')]]
+        self.__window = sg.Window('Cadastrar atendimento').Layout(layout)
+        button, values = self.open()
+        self.close()
+        if(button != 'Confirmar'):
             return None
-        if(dados["horario1"] < dados["clinica"].horario[0] or dados["horario1"] > dados["clinica"].horario[1] or dados["horario2"] > dados["clinica"].horario[1] or dados["horario2"] < dados["clinica"].horario[0]):
-            print("Não é possivel realizar o atendimento, pois não está no horario de atendimento da clinica.")
-            return None
-        dados["data"] = (int(input("Digite o dia do atendimento: ")), int(input("Digite o mes do atendimento: ")), int(input("Digite o ano do atendimento: ")))
-        dados["paciente"] = control_geral.control_paciente.buscar_paciente()
-        if(dados["paciente"] == None):
-            print("Paciente não encontrado.")
-            return None
-        if(dados["paciente"].idade < 18):
-            print("Não é possivel um paciente menor de 18 anos fazer um atendimento.")
-            return None
-        dados["profissional"] = control_geral.control_profissional.buscar_profissional()
-        if(dados["profissional"] == None):
-            print("Profissional não encontrado.")
-            return None
-        dados["tipo"] = input("Digite o tipo do atendimento: ")
-        dados["valor"] = int(input("Digite o valor do atendimento: "))
-        return dados
+        return {"index" : int(values['index']), "horario1" : int(values['horario1']), "horario2" : int(values['horario2']),
+                "clinica_nome" : values['clinica_nome'], "clinica_localizacao" : values['clinica_localizacao'],
+                "data" : (int(values['dia']), int(values['mes']), int(values['ano'])),
+                "cpf_paciente" : int(values['cpf_paciente']), "cpf_profissional" : int(values['cpf_profissional']),
+                "tipo" : values['tipo'], "valor" : int(values['valor'])}
+
     def mostrar_procedimentos(self, atendimento):
         procedimentos = atendimento.procedimentos
-        for procedimento in procedimentos:
-            print(f"Descrição: {procedimento.descricao} Custo: {procedimento.custo} Profissional(Nome): {procedimento.profissional.nome}")
-    def mostrar_atendimento(self, atendimento):
-        print(f"Clinica: {atendimento.clinica.nome}, Paciente: {atendimento.paciente.nome}, Profissional: {atendimento.profissional.nome}, Data: {atendimento.data}, Horário: {atendimento.horario}, Tipo: {atendimento.tipo}, Valor: {atendimento.valor}")
-    def realizar_pagamento(self, atendimento):
-        print("------------Realizar pagamento-------------")
-        print(f"Valor a pagar: {atendimento.valor} Data do atendimento: {atendimento.data}")
-        dados = {"modalidade" : 0, "data" : (0,0,0), "cpf" : 0, "numero_cartao" : 0, "bandeira" : ""}
-        dados["modalidade"] = int(input("Modalidade do pagamento (1.Dinheiro 2.PIX 3.Cartão de crédito): "))
-        if(dados["modalidade"] not in [1, 2, 3]):
-            print("Modalidade de pagamento invalida.")
+        if(len(procedimentos) == 0):
+            self.show_message('Procedimentos', 'Esse atendimento não tem procedimentos.')
             return None
-        dados["data"] = (int(input("Digite o dia do pagamento: ")), int(input("Digite o mes do pagamento: ")), int(input("Digite o ano do pagamento: ")))
+        linhas = [[procedimento.descricao, procedimento.custo, procedimento.profissional.nome] for procedimento in procedimentos]
+        layout = [[sg.Table(values=linhas, headings=['Descrição', 'Custo', 'Profissional'],
+                            auto_size_columns=True, justification='left', num_rows=min(15, len(linhas)))],
+                  [sg.Button('OK')]]
+        self.__window = sg.Window(f'Procedimentos do atendimento {atendimento.index}').Layout(layout)
+        self.open()
+        self.close()
+
+    def mostrar_atendimento(self, atendimento, titulo : str = 'Atendimento'):
+        self.show_message(titulo, f"Codigo: {atendimento.index}\nClinica: {atendimento.clinica.nome}\nPaciente: {atendimento.paciente.nome}\nProfissional: {atendimento.profissional.nome}\nData: {atendimento.data[0]}/{atendimento.data[1]}/{atendimento.data[2]}\nHorário: {atendimento.horario[0]}h - {atendimento.horario[1]}h\nTipo: {atendimento.tipo}\nValor: {atendimento.valor}")
+
+    def realizar_pagamento(self, atendimento):
+        layout = [[sg.Text('Realizar pagamento', font=("Helvetica", 15))],
+                  [sg.Text(f"Valor a pagar: {atendimento.valor}    Data do atendimento: {atendimento.data[0]}/{atendimento.data[1]}/{atendimento.data[2]}")],
+                  [sg.Radio('Dinheiro', "RD1", default=True, key='rd_dinheiro'), sg.Radio('PIX', "RD1", key='rd_pix'),
+                   sg.Radio('Cartão de crédito', "RD1", key='rd_cartao')],
+                  [sg.Text('Data (dia, mes, ano):', size=(25, 1)), sg.InputText('', key='dia', size=(5, 1)),
+                   sg.InputText('', key='mes', size=(5, 1)), sg.InputText('', key='ano', size=(8, 1))],
+                  [sg.Text('CPF do pagador (PIX):', size=(25, 1)), sg.InputText('', key='cpf')],
+                  [sg.Text('Numero do cartão:', size=(25, 1)), sg.InputText('', key='numero_cartao')],
+                  [sg.Text('Bandeira do cartão:', size=(25, 1)), sg.InputText('', key='bandeira')],
+                  [sg.Button('Confirmar'), sg.Cancel('Cancelar')]]
+        self.__window = sg.Window('Realizar pagamento').Layout(layout)
+        button, values = self.open()
+        self.close()
+        if(button != 'Confirmar'):
+            return None
+        dados = {"modalidade" : 1, "data" : (0,0,0), "cpf" : 0, "numero_cartao" : 0, "bandeira" : ""}
+        if(values['rd_pix']):
+            dados["modalidade"] = 2
+        elif(values['rd_cartao']):
+            dados["modalidade"] = 3
+        dados["data"] = (int(values['dia']), int(values['mes']), int(values['ano']))
         if(dados["modalidade"] == 2):
-            dados["cpf"] = int(input("Digite o CPF do pagador: "))
+            dados["cpf"] = int(values['cpf'])
         elif(dados["modalidade"] == 3):
-            dados["numero_cartao"] = int(input("Digite o numero do cartão: "))
-            dados["bandeira"] = input("Digite a bandeira do cartão: ")
+            dados["numero_cartao"] = int(values['numero_cartao'])
+            dados["bandeira"] = values['bandeira']
         return dados
+
     def mostrar_pagamento(self, pagamento):
+        data = f"{pagamento.data[0]}/{pagamento.data[1]}/{pagamento.data[2]}"
         if(isinstance(pagamento, Dinheiro)):
-            print(f"Pagamento em Dinheiro, Valor: {pagamento.valor}, Data: {pagamento.data}")
+            self.show_message('Pagamento em Dinheiro', f"Valor: {pagamento.valor}\nData: {data}")
         elif(isinstance(pagamento, Pix)):
-            print(f"Pagamento via PIX, Valor: {pagamento.valor}, Data: {pagamento.data}, CPF do pagador: {pagamento.cpf}")
+            self.show_message('Pagamento via PIX', f"Valor: {pagamento.valor}\nData: {data}\nCPF do pagador: {pagamento.cpf}")
         elif(isinstance(pagamento, CartaoCredito)):
-            print(f"Pagamento no Cartão de crédito, Valor: {pagamento.valor}, Data: {pagamento.data}, Numero do cartão: {pagamento.numero_cartao}, Bandeira: {pagamento.bandeira}")
+            self.show_message('Pagamento no Cartão de crédito', f"Valor: {pagamento.valor}\nData: {data}\nNumero do cartão: {pagamento.numero_cartao}\nBandeira: {pagamento.bandeira}")

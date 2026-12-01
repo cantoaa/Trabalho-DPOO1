@@ -25,7 +25,7 @@ class Procedimento:
     @custo.setter
     def custo(self, custo : int):
         if(isinstance(custo,int)):
-            self__custo = custo
+            self.__custo = custo
     @profissional.setter
     def profissional(self, profissional : Profissional):
         if(isinstance(profissional, Profissional)):
